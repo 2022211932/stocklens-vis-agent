@@ -20,7 +20,7 @@ function colors(){
  palette=broker?[accent,'#ffbe64','#b9a1ff','#f28eae','#94daa1','#bbbee2']:[accent,'#b46a08','#7556c1','#a43f76','#248880','#386888'];
 }
 colors();
-const guide={securities:'先读宽基，再看样本。选择分组或点击股票，核对异常区间的量价。',quant:'比较前复权简单日收益。可框选散点、点选矩阵、导出当前研究样本。',investor:'先和市场从同一起点出发，再查看价格、成交和公告。所有比较均为历史描述。',journalist:'把经营月份与同月股价对齐，找出两者走向相反的月份，再回到企业快报核实。'};
+const guide={securities:'对照四条宽基指数与产业链样本。选择分组或点击股票，核对异常区间。',quant:'比较前复权简单日收益。可框选散点、点选矩阵、导出当前研究样本。',investor:'先和市场从同一起点出发，再查看价格、成交和公告。所有比较均为历史描述。',journalist:'把经营月份与同月股价对齐，找出两者走向相反的月份，再回到企业快报核实。'};
 by('top').innerHTML=`<nav><a class="brand" href="../index.html"><i></i>StockLens</a><small>${C.label}　 /　历史数据</small><div class="spacer"></div><button id="theme" onclick="theme()">${safe?'红绿':'橙蓝'}配色</button><button onclick="show('rules')">设计规则</button><button onclick="show('source')">来源</button></nav>`;
 const story=news?DATA.months.map(m=>m.sales):cl(personal?byd:bm,0,end),smax=Math.max(...story),smin=Math.min(...story);
 by('tools').innerHTML=`<div><strong id="range"></strong><br><small>拖动两端刷选 · ${news?'月销量':'收盘概览　'+$name(personal?byd:bm)}</small></div>
@@ -30,6 +30,7 @@ function drag(i,x){if(i)b=Math.max(a+2,x);else a=Math.min(b-2,x);update()}
 function period(y){a=y==='reset'?initA:y==='all'?0:dates.findIndex(d=>d.startsWith(y));b=y==='reset'?initB:y==='all'?end:dates.filter(d=>d.slice(0,4)<=y).length-1;
  if(y==='reset'){focus=C.focus;chosen=[...C.stocks];chosen.forEach((id,i)=>fixedColors.set(id,palette[i]));group='全部';threshold=C.threshold;brush=[]}month=b;update()}
 function theme(){safe=!safe;document.body.classList.toggle('safe',safe);by('theme').textContent=(safe?'红绿':'橙蓝')+'配色';colors();update()}
+function reached(value,limit){return Math.abs(value)+1e-10>=limit}
 function pick(k){if(!S[k])return;focus=k;update()}
 const fixedColors=new Map(chosen.map((id,i)=>[id,palette[i]]));
 function toggle(k){let s=chosen.includes(k)?chosen.filter(x=>x!==k):[...chosen,k];if(s.length<2||s.length>6){alert('请保持 2 至 6 只股票，便于对比。');return update()}chosen=s;if(!fixedColors.has(k)||s.some(id=>id!==k&&fixedColors.get(id)===fixedColors.get(k)))fixedColors.set(k,palette.find(v=>!s.some(id=>id!==k&&fixedColors.get(id)===v)));brush=[];update()}
@@ -67,7 +68,7 @@ function update(){
  grow=months.filter(m=>m.sales>m.prior),opposed=grow.filter(m=>m.ret<0),snap=DATA.months[month];
  let title=C.title,blurb=guide[role],kpis='';
  if(broker){
- kpis=kpi('沪深 300',pct(ret(bm)),sign(ret(bm)))+kpi('样本上涨',ids.filter(k=>ret(k)>0).length+' / '+ids.length)+kpi('触及阈值',ids.filter(k=>Math.abs(ret(k))>=threshold).length+' 家')
+ kpis=kpi('沪深 300',pct(ret(bm)),sign(ret(bm)))+kpi('样本上涨',ids.filter(k=>ret(k)>0).length+' / '+ids.length)+kpi('触及阈值',ids.filter(k=>reached(ret(k),threshold)).length+' 家')
  }else if(quant){
  kpis=kpi('样本数',ids.length+' 股')+kpi('日收益观测',n-1+' 天')+kpi('关注股最大回撤',pct(loss(focus)),sign(loss(focus)))
  }else if(personal){
@@ -82,7 +83,7 @@ function update(){
  $('.band').style.left=a/end*100+'%';$('.band').style.width=(b-a)/end*100+'%';
  by('selector').innerHTML=broker?`<b>样本组</b>${buttons(['全部','整车','电池','零部件'].map(g=>[g,g]),'setGroup')}　<label>绝对涨跌阈值 <input type="number" min="1" max="999" value="${threshold}" style="width:75px" onchange="threshold=Math.max(1,Math.min(999,+this.value));update()"> %</label>`:quant?
  `<b>研究池</b>${all.map(k=>`<label><input type="checkbox" ${chosen.includes(k)?'checked':''} onchange="toggle('${k}')">${$name(k)}</label>`).join('')}<button onclick="csv()">导出 CSV ↓</button>`:'';
- if(broker)[...by('selector').querySelectorAll('button')].forEach(btn=>btn.classList.toggle('pick',btn.textContent===group));
+ if(broker&&C.views.includes("stats"))by("selector").insertAdjacentHTML("beforeend",'<button onclick="csv()">导出 CSV ↓</button>');if(broker)[...by('selector').querySelectorAll('button')].forEach(btn=>btn.classList.toggle('pick',btn.textContent===group));
  by('status').innerHTML=news?`选中 ${snap.month}　销量 ${money(snap.sales)} 辆　同比 ${pct((snap.sales/snap.prior-1)*100)}　当月股价 ${pct(snap.ret)}　${link(snap)}`:
  `${n} 个交易日　${personal?'以 100 为起点，向下看持有期间的波动':`<label>关注　<select onchange="pick(this.value)">${ids.map(k=>`<option value="${k}" ${k===focus?'selected':''}>${$name(k)}</option>`).join('')}</select></label> ${broker?'样本按主营方向分组，非全市场统计':'使用简单日收益，波动率未年化'}`}`;
  if(C.warning){let w=document.createElement('strong');w.textContent=C.warning;by('status').append(w)}
@@ -95,7 +96,7 @@ function render(k,t){
  let head=k==='events'?['披露日','经营月','新能源车销量','原文']:['股票','区间涨跌','日波动','最大回撤'];
  let body=k==='events'?[...months].reverse().map(m=>[m.filed,m.month,money(m.sales)+' 辆',link(m).replace(m.filed+' ','')]):ids.map(id=>[`<button onclick="pick('${id}')">${$name(id)}</button>`,pct(ret(id)),risk(id).toFixed(2)+'%',pct(loss(id))]);
  el.innerHTML=body.length?`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'此区间没有可核实的公告。';
- note.textContent=k==='events'?(news?'按经营月筛选，快报通常次月才披露。':'按实际披露日筛选，数据仅收录截至 2025 年 12 月的经营月份。'):'日波动采用样本标准差，最大回撤从区间内先前最高收盘点起算。';return
+ note.textContent=k==='events'?(news?'按经营月筛选，快报通常次月才披露。':'按实际披露日筛选，数据仅收录截至 2025 年 12 月的经营月份。'):'向下滚动查看明细。日波动取样本标准差，最大回撤从区间内先前最高收盘点起算。';return
  }
  if(!charts[k]){el.style.height=C.height+'px';charts[k]=echarts.init(el,null,{renderer:'canvas'})}
  const chart=charts[k];chart.off('click');chart.off('brushSelected');
@@ -140,8 +141,8 @@ function render(k,t){
  let order=[...ids].sort((x,y)=>ret(x)-ret(y));
  opt.yAxis=cat(order.map($name),true);opt.yAxis.axisLabel={color:sub,fontSize:11,interval:0};
  opt.xAxis=val('');opt.grid.top=8;opt.grid.right=24;opt.xAxis.axisLabel={color:sub,formatter:'{value}%',hideOverlap:true};
- opt.series=[solo('bar',order.map(id=>({value:+ret(id).toFixed(2),itemStyle:{color:ret(id)>=0?up:down},label:{show:Math.abs(ret(id))>=threshold,formatter:'●',position:'insideRight',color:css('panel')}})),'区间涨跌 %',{barMaxWidth:18})];
- click=p=>pick(order[p.dataIndex]);caption='圆点表示绝对涨跌幅达到 '+threshold+'%。点选股票查看量价。区间表现最高为 '+$name(last(order))+'（'+pct(ret(last(order)))+'）。'
+ opt.series=[solo('bar',order.map(id=>({value:+ret(id).toFixed(2),itemStyle:{color:ret(id)>=0?up:down},label:{show:reached(ret(id),threshold),formatter:'●',position:'insideRight',color:css('panel')}})),'区间涨跌 %',{barMaxWidth:18})];
+ click=p=>pick(order[p.dataIndex]);caption='圆点表示绝对涨跌幅达到 '+threshold+'%，判定以未四舍五入的数据为准。点选股票查看详情。区间表现最高为 '+$name(last(order))+'（'+pct(ret(last(order)))+'）。'
  }else if(k==='breadth'){
  let counts=[1,0,-1].map(v=>ids.filter(id=>Math.sign(ret(id))===v).length);
  opt.xAxis=cat(['上涨 +','持平','下跌 −'],true);opt.yAxis=val('家');opt.yAxis.min=0;opt.yAxis.minInterval=1;
@@ -198,5 +199,7 @@ chart.setOption(opt,true);el.setAttribute('role','img');el.setAttribute('aria-la
 }
 window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
 update();
+
+
 
 
