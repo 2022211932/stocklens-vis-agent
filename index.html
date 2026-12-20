@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StockLens · 新能源汽车市场观察</title><link rel="stylesheet" href="style.css"><body class="home">
+<header><nav><div class="brand"><i></i>StockLens</div><small>数据可视化设计实验</small><span class="spacer"></span><span class="over">A 股　 /　 历史快照</span></nav></header>
+<main><section class="welcome"><div><div class="over">新能源汽车　/　四种观察视角</div><h1>同一段行情，四个问题</h1><p>从市场、研究、持有和报道四个角度，读懂同一组数据。</p></div><div class="muted">12 家公司　 /　 5 条指数　 /　 60 份快报</div></section>
+<div class="tiles">
+<a class="tile" href="securities/index.html"><div class="over">01　证券风控</div><h2>哪些股票触及阈值？</h2><p>从市场指数下钻到整车、电池与零部件样本，找出偏离较大的股票。</p><b>查看风险监控　↗</b></a>
+<a class="tile" href="quant/index.html"><div class="over">02　量化研究</div><h2>哪些股票同涨同跌？</h2><p>比较日收益相关性，检查波动、分布尾部与区间回撤。</p><b>打开研究工作台　↗</b></a>
+<a class="tile" href="investor/index.html"><div class="over">03　普通股民</div><h2>持有比亚迪的一年</h2><p>对照沪深 300，查看价格起伏、成交量与持有期间的公告。</p><b>回看持有体验　↗</b></a>
+<a class="tile" href="journalist/index.html"><div class="over">04　财经记者</div><h2 class="serif">增销，股价也涨吗？</h2><p>沿着五年产销快报，寻找销量同比增长、股价却收跌的月份。</p><b>阅读数据专题　↗</b></a>
+</div>
+<footer>腾讯证券历史日线 · 2024–2025　 /　 巨潮资讯网比亚迪产销快报 · 2021–2025<br>各页可核查数据来源、时间、口径和图表设计依据。仅供教学，不构成投资建议。</footer></main>
+<script src="data.js"></script><script>
+const stocks=Object.values(DATA.stocks).slice(5);
+const art=[stocks.map(s=>s.rows.at(-1)[1]/s.rows[0][1]-1),stocks.map(s=>s.rows.slice(-60).map(r=>r[1])),stocks[0].rows.slice(-243).map(r=>r[1]),DATA.months.map(m=>m.sales)];
+function outline(v){let min=Math.min(...v),max=Math.max(...v);return v.map((x,i)=>(i*180/(v.length-1)).toFixed(1)+','+(77-70*(x-min)/(max-min)).toFixed(1)).join(' ')}
+document.querySelectorAll('.tile').forEach((el,i)=>{let v=art[i],s='';
+if(i===0){let max=Math.max(...v.map(Math.abs));s=v.sort((a,b)=>a-b).map((x,j)=>'<rect x="'+j*15+'" y="'+(58-Math.max(x,0)*56/max)+'" width="11" height="'+Math.abs(x)*56/max+'" fill="'+(x>=0?'#82d7dc':'#f6ad80')+'"/>').join('')}
+if(i===1)s=v.slice(0,3).map((a,j)=>'<polyline fill="none" stroke="currentColor" stroke-opacity="'+(1-j*.32)+'" stroke-width="1.6" points="'+outline(a)+'"/>').join('');
+if(i===2)s='<polyline fill="none" stroke="currentColor" stroke-width="1.7" points="'+outline(v)+'"/>';
+if(i===3)s=v.map((x,j)=>'<rect x="'+j*3+'" y="'+(80-x*76/Math.max(...v))+'" width="2.2" height="'+x*76/Math.max(...v)+'" fill="currentColor"/>').join('');
+el.insertAdjacentHTML('beforeend','<svg viewBox="0 0 182 86" aria-hidden="true" style="color:var(--a)">'+s+'</svg>')});
+</script></body></html>
